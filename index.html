@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="uz">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Olmos Baraban</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:#efe9ff;--fg:#1d1446;--card:#fff;--ac:#ffb800}
+@media(prefers-color-scheme:dark){:root{--bg:#140c33;--fg:#f4f0ff;--card:#2a1d5e}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(circle at 50% 0,#7c4dff55,transparent 70%),var(--bg);min-height:100vh;color:var(--fg);font:16px ui-rounded,"Trebuchet MS",sans-serif;text-align:center;padding:calc(12px + env(safe-area-inset-top)) 6px calc(20px + env(safe-area-inset-bottom));max-width:440px;margin:auto}
+p,h2,h3{margin:8px 0}
+button{font:inherit;font-weight:800;border:0;border-radius:14px;padding:12px 16px;margin:4px;background:var(--card);color:var(--fg);box-shadow:0 4px 0 #0005;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:none}
+button:disabled{opacity:.35}
+.big{display:block;width:92%;margin:12px auto;background:linear-gradient(#ffd54a,#ff9d00);color:#3b1d00;font-size:20px}
+#bar{display:flex;gap:8px}
+#bar>div{flex:1;background:var(--card);border-radius:14px;padding:6px 10px;border:3px solid transparent;font-weight:800}
+#bar>.on{border-color:var(--ac);box-shadow:0 0 16px #ffb80088}
+.pr{height:7px;background:#8886;border-radius:4px;margin-top:4px;overflow:hidden}
+.pr i{display:block;height:100%;background:linear-gradient(90deg,#43dcff,#8e5bff)}
+#wrap{position:relative;width:316px;height:316px;margin:28px auto 14px;border-radius:50%;background:radial-gradient(#ffe28a,#b87900);box-shadow:0 0 40px #ffb80077,0 10px 24px #0007}
+#wrap:after{content:"";position:absolute;top:-16px;left:140px;border:18px solid transparent;border-top:36px solid #ff2d6b;filter:drop-shadow(0 3px 3px #0008)}
+#wheel{position:absolute;inset:14px;border-radius:50%;transition:transform 4s cubic-bezier(.12,.75,.1,1);background:radial-gradient(#fff4,transparent 45%,#0006 72%),repeating-conic-gradient(transparent 0 44deg,#ffe28a 0 45deg),conic-gradient(#8e5bff 0 45deg,#00a896 0 90deg,#ff7a18 0 135deg,#1e88e5 0 180deg,#17122b 0 225deg,#2fbf4a 0 270deg,#e63946 0 315deg,#d49a00 0)}
+#wheel span{position:absolute;inset:0;padding-top:14px;color:#fff;font-size:30px;font-weight:900;line-height:1.1;text-shadow:0 2px 3px #000a}
+#wheel small{display:block;font-size:11px}
+.bulb{position:absolute;left:154px;top:154px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff;animation:bl .7s infinite alternate}
+.bulb:nth-child(even){animation-delay:-.7s}
+@keyframes bl{to{opacity:.2}}
+#go{position:absolute;left:116px;top:116px;width:84px;height:84px;margin:0;padding:0;border-radius:50%;border:4px solid #fff9;background:radial-gradient(circle at 35% 30%,#fff7c2,#ffb800 60%,#c46a00);color:#3b1d00;font-size:14px;z-index:2}
+#go:disabled{opacity:1;filter:saturate(.5)}
+.grid{display:grid;margin:8px auto;border:4px solid #c98700;border-radius:8px;overflow:hidden}
+.c{aspect-ratio:1;display:grid;place-items:center;min-width:0;min-height:0}
+.b{border-radius:6px;background:#8884}
+.pc{width:82%;height:82%;border-radius:50%;display:grid;place-items:center;font-size:min(5vw,22px);box-shadow:0 2px 3px #0009}
+.can{box-shadow:0 0 0 2px #3ddc6f}
+#tray{display:flex;justify-content:center;gap:6px}
+#tray button{width:100px;height:100px;padding:0;display:grid;place-content:center;grid-template-columns:repeat(3,22px);gap:2px}
+#tray .sel{outline:3px solid var(--ac)}
+#tray i{height:22px;border-radius:5px}
+.slot{display:inline-block;min-width:34px;height:42px;line-height:42px;margin:2px;border-bottom:4px solid var(--ac);font-size:24px;text-transform:uppercase}
+.tile{min-width:52px;font-size:22px;text-transform:uppercase}
+#pop{position:fixed;inset:0;display:grid;place-content:center;background:#000a;color:#fff;font-size:72px;font-weight:900;z-index:9;animation:pp .35s}
+@keyframes pp{from{transform:scale(.4);opacity:0}}
+.fx{position:fixed;top:-40px;font-size:24px;pointer-events:none;z-index:10;animation:fall 1.8s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+</style>
+<div id="app"></div>
+<script>
+const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
+const app=document.getElementById('app'),$=id=>document.getElementById(id),rnd=n=>Math.random()*n|0;
+const L=[['♟️','Shashka'],['🔤','So‘z'],['✊','Tosh'],['🧱','Blok'],['💀','Kuydi'],['2×',''],['2÷',''],['+15','']];
+let two,s,turn,rot=0,g=null,used=[];
+const nm=p=>two?`${p+1}-o‘yinchi`:p?'Bot':'Siz';
+function load(){try{return JSON.parse(localStorage.getItem('ob'))||{}}catch(e){return{}}}
+function save(){try{localStorage.setItem('ob',JSON.stringify({two,s,turn,used,ck:g?.ck?{ck:1,b:g.b,s:g.s,from:g.from,sel:g.from}:null}))}catch(e){}}
+used=load().used||[];
+
+function menu(){
+ const d=load();
+ app.innerHTML=`<div style="font-size:90px;margin-top:30px">💎</div><h2>Olmos Baraban</h2><p>Birinchi bo‘lib 100 olmos yig‘gan yutadi</p>`+(d.s&&Math.max(...d.s)<100?`<button class="big" onclick="resume()">▶️ Davom etish</button>`:'')+`<button class="big" onclick="start(false)">👤 1 kishilik</button><button class="big" onclick="start(true)">👥 2 kishilik</button>`;
+}
+function start(t){two=t;s=[0,0];turn=0;g=null;main('Barabanni aylantiring')}
+function resume(){
+ const d=load();two=d.two;s=d.s;turn=d.turn;
+ if(d.ck?.b.length!=64)return main('Davom etamiz');
+ g=d.ck;drawCk();
+ if(!two&&g.s<0)play(best());
+}
+function bar(){return `<div id="bar">${(two?[0,1]:[0]).map(p=>`<div class="${p==turn?'on':''}">${nm(p)} 💎 ${s[p]}<div class="pr"><i style="width:${Math.min(s[p],100)}%"></i></div></div>`).join('')}</div>`}
+function view(t,html){app.innerHTML=bar()+`<h3>${t}</h3>${html}`}
+function pop(html,then){
+ const d=document.createElement('div');d.id='pop';d.innerHTML=html;document.body.append(d);
+ setTimeout(()=>{d.remove();then()},1100);
+}
+function fx(ch,n){
+ for(let k=0;k<n;k++){
+  const e=document.createElement('div');e.className='fx';e.textContent=ch;
+  e.style.left=rnd(92)+'vw';e.style.animationDelay=Math.random()+'s';
+  document.body.append(e);setTimeout(()=>e.remove(),3000);
+ }
+}
+
+/* Baraban */
+function main(msg){
+ save();
+ const w=s.findIndex(x=>x>=100);
+ if(w>=0){app.innerHTML=`<div style="font-size:100px;margin-top:50px">🏆</div><h2>${nm(w)} ${two?'yutdi':'yutdingiz'}!</h2><button class="big" onclick="menu()">Yangi o‘yin</button>`;return fx('💎',40)}
+ app.innerHTML=bar()+`<p>${msg}</p><div id="wrap"><div id="wheel" style="transform:rotate(${rot}deg)">${L.map(([a,b],i)=>`<span style="transform:rotate(${i*45+22.5}deg)">${a}<small>${b}</small></span>`).join('')}</div>${[...Array(16)].map((_,k)=>`<b class="bulb" style="transform:rotate(${k*22.5}deg) translateY(-151px)"></b>`).join('')}<button id="go" onclick="spin()">Aylantir</button></div><h3>${two?nm(turn)+' navbati':''}</h3><button id="m" onclick="menu()">Menyu</button>`;
+}
+function spin(){
+ $('go').disabled=$('m').disabled=true;
+ const i=rnd(8);
+ rot=Math.ceil(rot/360)*360+2160-(i*45+22.5);
+ $('wheel').offsetWidth;
+ $('wheel').style.transform=`rotate(${rot}deg)`;
+ setTimeout(()=>{tg?.HapticFeedback?.impactOccurred('heavy');pop(L[i][0],()=>land(i))},4100);
+}
+function land(i){
+ if(i<4)return [checkers,wordGame,rps,blocks][i]();
+ const old=s[turn];
+ s[turn]=[0,old*2,old/2|0,old+15][i-4];
+ if(s[turn]>old)fx('💎',20);
+ next(`${nm(turn)}: ${old} → ${s[turn]} 💎`);
+}
+function next(msg){if(two)turn^=1;main(msg)}
+function done(w){
+ g=null;
+ const ok=w!=null&&(two||w==0);
+ if(ok){s[w]+=5;fx('💎',20);tg?.HapticFeedback?.notificationOccurred('success')}
+ next(ok?`${nm(w)}: +5 💎`:w==null?'Bu safar olmos yo‘q':'Bot yutdi, olmos yo‘q');
+}
+
+/* Tosh-qaychi-qog‘oz */
+const R=['✊','✌️','✋'];
+function rps(){g={r:[0,0]};hand()}
+function hand(a=null,note=''){
+ view('Tosh-qaychi-qog‘oz',`<h2>${g.r[0]} : ${g.r[1]}</h2><p>2 ta g‘alabagacha. ${note}</p><p>${two?nm(a==null?0:1)+' tanlaydi (raqib qaramasin)':'Tanlang'}</p>`+R.map((r,i)=>`<button style="font-size:52px" onclick="pick(${i},${a})">${r}</button>`).join(''));
+}
+function pick(i,a){
+ if(two&&a==null)return hand(i);
+ const x=two?a:i,y=two?i:rnd(3),t=`${R[x]} ${R[y]}`;
+ if(x==y)return hand(null,t+' Durrang');
+ const w=(x+1)%3==y?0:1;
+ if(++g.r[w]==2)return pop(t,()=>done(w));
+ hand(null,`${t} ${nm(w)} ochko oldi`);
+}
+
+/* So‘z o‘yini */
+const W={Meva:'olma,anor,uzum,shaftoli,gilos,behi,nok,anjir,limon,o‘rik',Sabzavot:'sabzi,piyoz,kartoshka,bodring,pomidor,karam,turp,qovoq,lavlagi',Hayvon:'mushuk,tulki,bo‘ri,quyon,sigir,echki,tuya,fil,ayiq,yo‘lbars',Qush:'burgut,laylak,chumchuq,kaptar,bulbul,qarg‘a,tovuq,o‘rdak',Tabiat:'quyosh,yulduz,daryo,bulut,yomg‘ir,shamol,dengiz,o‘rmon,chaqmoq',Maktab:'kitob,daftar,qalam,ruchka,chizg‘ich,doska,portfel,o‘chirg‘ich',Uy:'deraza,eshik,gilam,stol,stul,oshxona,hovli,ko‘rpa,yostiq',Kasb:'shifokor,muallim,oshpaz,haydovchi,dehqon,quruvchi,sartarosh,tikuvchi',Shahar:'toshkent,samarqand,buxoro,xiva,andijon,namangan,qarshi,termiz,nukus,jizzax',Taom:'palov,somsa,manti,sho‘rva,lag‘mon,norin,chuchvara,non,qatiq'};
+function wordGame(){
+ const all=Object.entries(W).flatMap(([h,v])=>v.split(',').map(w=>[w,h]));
+ let pool=all.filter(([w])=>!used.includes(w));
+ if(!pool.length){used=[];pool=all}
+ const [w,h]=pool[rnd(pool.length)];used.push(w);
+ const t=w.match(/o‘|g‘|sh|ch|./g),l=[...t];
+ do l.sort(()=>Math.random()-.5);while(l.join()==t.join());
+ g={t,h,l,a:[],hp:3};save();drawWord();
+}
+function drawWord(){
+ view('So‘z o‘yini',`<p>Toifa: ${g.h} ${'❤️'.repeat(g.hp)}</p><div style="margin:18px 0">${g.t.map((_,i)=>`<b class="slot">${g.l[g.a[i]]||''}</b>`).join('')}</div>`+g.l.map((c,i)=>`<button class="tile" ${g.a.includes(i)?'disabled':''} onclick="letter(${i})">${c}</button>`).join('')+`<br><button onclick="g.a.pop();drawWord()">⌫ O‘chirish</button><button onclick="done(null)">Taslim bo‘lish</button>`);
+}
+function letter(i){
+ g.a.push(i);
+ if(g.a.length<g.t.length)return drawWord();
+ if(g.a.map(k=>g.l[k]).join('')==g.t.join('')){drawWord();return pop('✅',()=>done(turn))}
+ g.a=[];
+ if(!--g.hp)return pop(`<small style="font-size:30px">Javob: ${g.t.join('')}</small>`,()=>done(null));
+ drawWord();
+}
+
+/* Bloklar */
+const SH=['00','00,01','00,10','00,01,02','00,10,20','00,01,10,11','00,10,11','00,01,10','00,01,11','00,01,02,11','00,10,20,21'].map(x=>x.split(',').map(c=>[+c[0],+c[1]]));
+const C=['#ff5d8f','#ffb800','#2fbf4a','#1e88e5','#8e5bff','#00c2c7'];
+const piece=()=>({f:SH[rnd(SH.length)],c:C[rnd(6)]});
+function blocks(){g={b:Array(64).fill(0),n:0,p:[piece(),piece(),piece()],k:0};drawBlocks()}
+function fits(f,i){const r=i/8|0,c=i%8;return f.every(([y,x])=>r+y<8&&c+x<8&&!g.b[i+y*8+x])}
+function drawBlocks(){
+ view('Bloklar',`<p>3 ta qator yoki ustunni to‘ldiring: ${g.n}/3</p><div class="grid" style="grid-template-columns:repeat(8,1fr);gap:3px;padding:3px">${g.b.map((v,i)=>`<div class="c b" style="${v?`background:${v};box-shadow:inset 0 -4px 0 #0004,inset 0 3px 0 #fff6`:''}" onclick="place(${i})"></div>`).join('')}</div><p>Shaklni tanlang, keyin katakni bosing</p><div id="tray">${g.p.map((p,k)=>`<button class="${k==g.k?'sel':''}" onclick="g.k=${k};drawBlocks()">${p?[0,1,2,3,4,5,6,7,8].map(n=>`<i style="background:${p.f.some(([y,x])=>y*3+x==n)?p.c:'none'}"></i>`).join(''):''}</button>`).join('')}</div><button onclick="done(null)">Taslim bo‘lish</button>`);
+}
+function place(i){
+ const p=g.p[g.k];
+ if(!p||!fits(p.f,i))return;
+ p.f.forEach(([y,x])=>g.b[i+y*8+x]=p.c);
+ g.p[g.k]=null;
+ const I=[...Array(8).keys()];
+ const full=[...I.map(r=>I.map(c=>r*8+c)),...I.map(c=>I.map(r=>r*8+c))].filter(l=>l.every(k=>g.b[k]));
+ full.flat().forEach(k=>g.b[k]=0);
+ g.n+=full.length;
+ if(full.length)tg?.HapticFeedback?.impactOccurred('medium');
+ if(g.n>=3){drawBlocks();return pop('🎉',()=>done(turn))}
+ if(g.p.every(x=>!x))g.p=[piece(),piece(),piece()];
+ g.k=g.p.findIndex(x=>x);
+ drawBlocks();
+ if(!g.p.some(q=>q&&g.b.some((_,k)=>fits(q.f,k))))pop('😵',()=>done(null));
+}
+
+/* Shashka 12 vs 12 */
+function checkers(){
+ const b=Array.from({length:64},(_,i)=>{const r=i/8|0;return (r+i%8)%2?r<3?-1:r>4?1:0:0});
+ g={ck:1,b,s:two&&turn?-1:1,sel:null,from:null};save();drawCk();
+}
+function moves(b,s,from){
+ const m=[],cap=[];
+ for(let i=0;i<64;i++){
+  const v=b[i];
+  if(v*s<=0||(from!=null&&i!=from))continue;
+  const king=v*v>1;
+  for(const dr of[-1,1])for(const dc of[-1,1]){
+   let y=(i/8|0)+dr,x=i%8+dc,hit=null;
+   for(;y>=0&&y<8&&x>=0&&x<8;y+=dr,x+=dc){
+    const j=y*8+x;
+    if(b[j]){if(hit!=null||b[j]*s>0)break;hit=j;continue}
+    if(hit!=null)cap.push([i,j,hit]);
+    else if(king||dr==-s)m.push([i,j]);
+    if(!king)break;
+   }
+  }
+ }
+ return cap.length?cap:from!=null?[]:m;
+}
+function apply(b,[i,j,h]){
+ b[j]=b[i];b[i]=0;
+ if(h!=null)b[h]=0;
+ if(b[j]*b[j]==1&&(j/8|0)==(b[j]>0?0:7))b[j]*=2;
+}
+function drawCk(){
+ const list=moves(g.b,g.s,g.from),to=list.filter(m=>m[0]==g.sel).map(m=>m[1]),can=list.map(m=>m[0]),p=g.s>0?0:1;
+ const n=k=>g.b.filter(v=>v*k>0).length;
+ view('Shashka',`<p>Yurish: ${nm(p)} ${p?'⚫':'⚪'} | Toshlar: ⚪ ${n(1)} ⚫ ${n(-1)}</p><div class="grid" style="grid-template-columns:repeat(8,1fr)">${g.b.map((v,i)=>`<div class="c" onclick="tap(${i})" style="background:${to.includes(i)?'#3ddc6f':i==g.sel?'#ffd000':((i/8|0)+i)%2?'#8a5a36':'#f2ddb4'}">${v?`<b class="pc${can.includes(i)?' can':''}" style="background:radial-gradient(circle at 35% 30%,${v>0?'#fff,#c4bcaa':'#777,#050505'})">${v*v>1?'👑':''}</b>`:''}</div>`).join('')}</div><button onclick="g=null;menu()">Menyu</button><button onclick="done(${g.s>0?1:0})">Taslim bo‘lish</button>`);
+}
+function tap(i){
+ if(!two&&g.s<0)return;
+ const list=moves(g.b,g.s,g.from),m=list.find(m=>m[0]==g.sel&&m[1]==i);
+ if(m)return step(m);
+ if(list.some(m=>m[0]==i)){g.sel=i;drawCk()}
+}
+function step(m){
+ apply(g.b,m);
+ if(m[2]!=null&&moves(g.b,g.s,m[1]).length){g.from=g.sel=m[1];save();return drawCk()}
+ g.s=-g.s;g.from=g.sel=null;
+ if(!moves(g.b,g.s).length)return done(g.s>0?1:0);
+ save();drawCk();
+ if(!two&&g.s<0){const cur=g;setTimeout(()=>g===cur&&play(best()),50)}
+}
+/* Bot: bir necha yurish oldinni hisoblaydi */
+function turns(b,s,from){
+ return moves(b,s,from).flatMap(m=>{
+  const c=b.slice();apply(c,m);
+  return m[2]!=null&&moves(c,s,m[1]).length?turns(c,s,m[1]).map(t=>({b:t.b,p:[m,...t.p]})):[{b:c,p:[m]}];
+ });
+}
+const score=(b,s)=>b.reduce((a,v,i)=>v?a+Math.sign(v*s)*(v*v>1?4:1+.02*(v>0?7-(i/8|0):i/8|0)):a,0);
+function nega(b,s,d,A,B){
+ if(!d)return score(b,s);
+ const T=turns(b,s);
+ if(!T.length)return -999;
+ for(const t of T){A=Math.max(A,-nega(t.b,-s,d-1,-B,-A));if(A>=B)break}
+ return A;
+}
+function best(){
+ const T=turns(g.b,g.s,g.from),d=T.length>12?3:4;
+ let top=-1e9,path;
+ for(const t of T){
+  const v=-nega(t.b,-g.s,d,-1e9,1e9)+Math.random()*.05;
+  if(v>top){top=v;path=t.p}
+ }
+ return [...path];
+}
+function play(p){
+ const cur=g;
+ setTimeout(()=>{if(g!==cur)return;step(p.shift());if(p.length&&g===cur)play(p)},450);
+}
+menu();
+</script>
+</html>
